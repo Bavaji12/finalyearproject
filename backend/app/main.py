@@ -7,12 +7,12 @@ from typing import Optional
 from fastapi import Depends, FastAPI, HTTPException, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.auth import create_access_token, get_current_user, hash_password, verify_password
 from app.core.config import settings
-from app.database import Base, engine, get_db
+from app.database import Base, DB_SCHEMA, engine, get_db
 from app.models import Alert, Detection, Device, Packet, Simulation, User
 from app.schemas import DeviceRequest, LoginRequest, PacketRequest, RegisterRequest
 from app.services.severity import calculate_severity
@@ -30,6 +30,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+if DB_SCHEMA:
+    with engine.begin() as connection:
+        connection.execute(text(f'CREATE SCHEMA IF NOT EXISTS "{DB_SCHEMA}"'))
 Base.metadata.create_all(bind=engine)
 
 

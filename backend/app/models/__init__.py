@@ -2,11 +2,17 @@ from datetime import datetime
 from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.database import Base
+from app.database import Base, DB_SCHEMA
+
+
+USER_FK = f"{DB_SCHEMA + '.' if DB_SCHEMA else ''}users.id"
+PACKET_FK = f"{DB_SCHEMA + '.' if DB_SCHEMA else ''}packets.id"
+DETECTION_FK = f"{DB_SCHEMA + '.' if DB_SCHEMA else ''}detections.id"
 
 
 class User(Base):
     __tablename__ = "users"
+    __table_args__ = {"schema": DB_SCHEMA} if DB_SCHEMA else {}
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(String(120))
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
@@ -16,6 +22,7 @@ class User(Base):
 
 class Device(Base):
     __tablename__ = "devices"
+    __table_args__ = {"schema": DB_SCHEMA} if DB_SCHEMA else {}
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(String(120))
     device_type: Mapped[str] = mapped_column(String(80))
@@ -25,13 +32,14 @@ class Device(Base):
     connection_status: Mapped[str] = mapped_column(String(20), default="Online")
     security_status: Mapped[str] = mapped_column(String(20), default="Secure")
     last_activity: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
-    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey(USER_FK), index=True)
 
 
 class Packet(Base):
     __tablename__ = "packets"
+    __table_args__ = {"schema": DB_SCHEMA} if DB_SCHEMA else {}
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey(USER_FK), index=True)
     src: Mapped[int] = mapped_column(Integer)
     dst: Mapped[int] = mapped_column(Integer)
     cmd_class: Mapped[int] = mapped_column(Integer)
@@ -42,9 +50,10 @@ class Packet(Base):
 
 class Detection(Base):
     __tablename__ = "detections"
+    __table_args__ = {"schema": DB_SCHEMA} if DB_SCHEMA else {}
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
-    packet_id: Mapped[int | None] = mapped_column(ForeignKey("packets.id"), nullable=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey(USER_FK), index=True)
+    packet_id: Mapped[int | None] = mapped_column(ForeignKey(PACKET_FK), nullable=True)
     attack_type: Mapped[str] = mapped_column(String(40))
     confidence: Mapped[float] = mapped_column(Float)
     severity: Mapped[str] = mapped_column(String(20))
@@ -56,9 +65,10 @@ class Detection(Base):
 
 class Alert(Base):
     __tablename__ = "alerts"
+    __table_args__ = {"schema": DB_SCHEMA} if DB_SCHEMA else {}
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
-    detection_id: Mapped[int | None] = mapped_column(ForeignKey("detections.id"), nullable=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey(USER_FK), index=True)
+    detection_id: Mapped[int | None] = mapped_column(ForeignKey(DETECTION_FK), nullable=True)
     attack_type: Mapped[str] = mapped_column(String(40))
     src: Mapped[int] = mapped_column(Integer)
     dst: Mapped[int] = mapped_column(Integer)
@@ -73,8 +83,9 @@ class Alert(Base):
 
 class Simulation(Base):
     __tablename__ = "simulations"
+    __table_args__ = {"schema": DB_SCHEMA} if DB_SCHEMA else {}
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey(USER_FK), index=True)
     attack_type: Mapped[str] = mapped_column(String(40))
     status: Mapped[str] = mapped_column(String(20), default="Stopped")
     packet_count: Mapped[int] = mapped_column(Integer, default=0)

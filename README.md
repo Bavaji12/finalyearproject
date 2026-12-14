@@ -32,9 +32,9 @@ Copy `.env.example` to `.env`. Set `DATABASE_URL` to PostgreSQL for deployment. 
 
 ## Deploy to Render
 
-The root `render.yaml` defines a single full-stack web service and PostgreSQL database. In Render, choose **New → Blueprint**, connect this GitHub repository, and approve the generated services. Render generates the JWT secret and configures the database connection. After the deploy completes, use the `onrender.com` service URL for the application and append `/docs` for the API documentation.
+The root `render.yaml` defines a single full-stack web service and adopts the existing `stacklabs-db` PostgreSQL instance. Guardian tables are created in a dedicated `zwave_guardian` schema. Render generates the JWT secret and configures the database connection. After the deploy completes, use the `onrender.com` service URL for the application and append `/docs` for the API documentation.
 
-The free PostgreSQL plan may have provider-specific storage and lifetime limits; review Render's current plan terms before using this setup for persistent research data.
+The existing database is on Render's free plan and has a provider-set expiration date. Upgrade or migrate the database before that date to retain production data.
 
 ## Machine learning
 
