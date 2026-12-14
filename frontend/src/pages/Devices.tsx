@@ -1,0 +1,26 @@
+import { useEffect, useState } from 'react'
+import { Edit3, Plus, Search, Trash2, X } from 'lucide-react'
+import { api } from '../services/api'
+
+const types=['Smart Door Lock','Motion Sensor','Smart Light','Smart Switch','Smart Dimmer','Security Alarm','Smart Controller']
+const empty={name:'',device_type:'Motion Sensor',room:'',source_node_id:1,criticality:'Medium',connection_status:'Online',security_status:'Secure'}
+
+export default function Devices(){
+ const [devices,setDevices]=useState<any[]>([])
+ const [open,setOpen]=useState(false)
+ const [form,setForm]=useState<any>(empty)
+ const [search,setSearch]=useState('')
+ const [filter,setFilter]=useState('')
+ const load=()=>api.get('/api/devices').then(r=>setDevices(r.data)).catch(()=>{})
+ useEffect(()=>{void load()},[])
+ const submit=async(e:React.FormEvent)=>{e.preventDefault(); if(form.id){await api.put(`/api/devices/${form.id}`,form)}else{await api.post('/api/devices',form)}setOpen(false);setForm(empty);load()}
+ const remove=async(id:number)=>{if(confirm('Delete this device?')){await api.delete(`/api/devices/${id}`);load()}}
+ const filtered=devices.filter(d=>(d.name.toLowerCase().includes(search.toLowerCase())||(d.source_node_id+'').includes(search))&&(!filter||d.device_type===filter))
+ return <div><div className="mb-6 flex items-end justify-between"><div><p className="text-sm text-slate-500">Inventory</p><h1 className="mt-1 text-2xl font-bold">Devices</h1></div><button onClick={()=>{setForm(empty);setOpen(true)}} className="btn-primary flex items-center gap-2"><Plus size={17}/>Add device</button></div>
+ <div className="card">
+  <div className="flex flex-wrap gap-3 border-b border-slate-800/70 p-4"><div className="relative min-w-64 flex-1"><Search className="absolute left-3 top-3 text-slate-500" size={17}/><input className="input pl-10" placeholder="Search devices or node ID" value={search} onChange={e=>setSearch(e.target.value)}/></div><select className="input max-w-52" value={filter} onChange={e=>setFilter(e.target.value)}><option value="">All device types</option>{types.map(t=><option key={t}>{t}</option>)}</select></div>
+  <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="border-b border-slate-800/70 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Device</th><th>Room</th><th>Node</th><th>Criticality</th><th>Status</th><th></th></tr></thead><tbody>{filtered.map(d=><tr key={d.id} className="border-b border-slate-800/50"><td className="px-5 py-4"><b>{d.name}</b><p className="text-xs text-slate-500">{d.device_type}</p></td><td>{d.room||'—'}</td><td>{d.source_node_id}</td><td><span className={`badge ${d.criticality==='High'?'bg-red-500/10 text-red-400':'bg-amber-500/10 text-amber-400'}`}>{d.criticality}</span></td><td><span className="badge bg-emerald-500/10 text-emerald-400">{d.connection_status}</span></td><td className="pr-4 text-right"><button onClick={()=>{setForm(d);setOpen(true)}} className="mr-2 p-2 text-slate-400 hover:text-blue-400"><Edit3 size={16}/></button><button onClick={()=>remove(d.id)} className="p-2 text-slate-400 hover:text-red-400"><Trash2 size={16}/></button></td></tr>)}</tbody></table>{!filtered.length&&<div className="grid min-h-48 place-items-center text-sm text-slate-500">No devices found. Add a device to begin inventory tracking.</div>}</div>
+ </div>
+ {open&&<div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4"><form onSubmit={submit} className="card max-h-[90vh] w-full max-w-lg overflow-y-auto p-6"><div className="mb-5 flex items-center justify-between"><h2 className="font-bold">{form.id?'Edit device':'Add device'}</h2><button type="button" onClick={()=>setOpen(false)}><X size={18}/></button></div><div className="grid gap-4 sm:grid-cols-2"><div><label className="label">Device name</label><input className="input" value={form.name} onChange={e=>setForm({...form,name:e.target.value})} required/></div><div><label className="label">Device type</label><select className="input" value={form.device_type} onChange={e=>setForm({...form,device_type:e.target.value})}>{types.map(t=><option key={t}>{t}</option>)}</select></div><div><label className="label">Room</label><input className="input" value={form.room} onChange={e=>setForm({...form,room:e.target.value})}/></div><div><label className="label">Source node ID</label><input className="input" type="number" min="1" max="232" value={form.source_node_id} onChange={e=>setForm({...form,source_node_id:+e.target.value})}/></div><div><label className="label">Criticality</label><select className="input" value={form.criticality} onChange={e=>setForm({...form,criticality:e.target.value})}><option>Low</option><option>Medium</option><option>High</option></select></div><div><label className="label">Connection</label><select className="input" value={form.connection_status} onChange={e=>setForm({...form,connection_status:e.target.value})}><option>Online</option><option>Offline</option><option>Unknown</option></select></div></div><div className="mt-6 flex justify-end gap-3"><button type="button" onClick={()=>setOpen(false)} className="btn-secondary">Cancel</button><button className="btn-primary">Save device</button></div></form></div>}
+</div>
+}
