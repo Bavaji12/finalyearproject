@@ -30,6 +30,12 @@ Open `http://localhost:5173` and API docs at `http://localhost:8000/docs`.
 
 Copy `.env.example` to `.env`. Set `DATABASE_URL` to PostgreSQL for deployment. Keep `JWT_SECRET_KEY` private and change it from the development fallback.
 
+## Deploy to Render
+
+The root `render.yaml` defines a single full-stack web service and PostgreSQL database. In Render, choose **New → Blueprint**, connect this GitHub repository, and approve the generated services. Render generates the JWT secret and configures the database connection. After the deploy completes, use the `onrender.com` service URL for the application and append `/docs` for the API documentation.
+
+The free PostgreSQL plan may have provider-specific storage and lifetime limits; review Render's current plan terms before using this setup for persistent research data.
+
 ## Machine learning
 
 Training requires a validated ZENA dataset and verified six-class labels or a documented label reconstruction procedure. Do not interpret missing binary labels as the six required attack classes.

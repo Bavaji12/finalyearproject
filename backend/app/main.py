@@ -1,10 +1,12 @@
 import csv
 import io
 from datetime import datetime
+from pathlib import Path
 from typing import Optional
 
 from fastapi import Depends, FastAPI, HTTPException, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -324,3 +326,24 @@ def get_settings(user: User = Depends(get_current_user)):
 @app.put("/api/settings")
 def put_settings(payload: dict, user: User = Depends(get_current_user)):
     return {"updated": True, "settings": payload}
+
+
+frontend_dist = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+if frontend_dist.is_dir():
+    @app.get("/", include_in_schema=False)
+    def frontend_index():
+        return FileResponse(frontend_dist / "index.html")
+
+    @app.get("/{frontend_path:path}", include_in_schema=False)
+    def frontend_fallback(frontend_path: str):
+        if frontend_path == "api" or frontend_path.startswith("api/"):
+            raise HTTPException(status_code=404, detail="Not found")
+        requested_file = (frontend_dist / frontend_path).resolve()
+        resolved_dist = frontend_dist.resolve()
+        if resolved_dist not in requested_file.parents and requested_file != resolved_dist:
+            raise HTTPException(status_code=404, detail="Not found")
+        if requested_file.is_file():
+            return FileResponse(requested_file)
+        if Path(frontend_path).suffix:
+            raise HTTPException(status_code=404, detail="Not found")
+        return FileResponse(frontend_dist / "index.html")
